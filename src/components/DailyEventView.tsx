@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   CalendarClock,
   CalendarDays,
-  ChevronDown,
   Clock,
   Factory,
   FileSpreadsheet,
@@ -503,25 +502,39 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
             <span>เครื่องจักรที่เกิดเหตุการณ์</span>
             <span className="text-rose-500">*</span>
           </label>
-          <div className="relative">
-            <span
-              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-3 h-3 rounded-full ring-2 ring-white shadow-xs"
-              style={{ backgroundColor: selectedMachineMeta.color }}
-            />
-            <select
-              aria-label="เลือกรายการ / เครื่องจักรที่เกิดเหตุการณ์"
-              value={eventMachine}
-              onChange={e => setEventMachine(e.target.value)}
-              required
-              className={`w-full appearance-none border rounded-2xl py-3 pl-9 pr-10 text-xs sm:text-sm font-bold font-display cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all ${inputBg}`}
-            >
-              {EVENT_MACHINES.map((m) => (
-                <option key={m.id} value={m.name}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
+          <div className="grid grid-cols-1 gap-2">
+            {EVENT_MACHINES.map((m) => {
+              const isSelected = eventMachine === m.name;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setEventMachine(m.name)}
+                  style={
+                    isSelected
+                      ? {
+                          borderColor: m.color,
+                          color: m.color,
+                          backgroundColor: `${m.color}18`,
+                          boxShadow: `0 0 0 2px ${m.color}38, 0 6px 14px -4px ${m.color}55`,
+                        }
+                      : undefined
+                  }
+                  className={`relative overflow-hidden py-3 px-4 rounded-2xl font-bold text-xs sm:text-sm transition-all duration-200 flex items-center justify-center gap-2 border active:scale-95 ${
+                    isSelected
+                      ? 'scale-[1.01]'
+                      : 'bg-slate-50/90 border-slate-200/80 text-slate-700 hover:bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <span
+                    className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full transition-all"
+                    style={{ backgroundColor: m.color }}
+                  ></span>
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: m.color }}></span>
+                  <span className="font-display">{m.name}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 

@@ -560,23 +560,41 @@ export const MachineTrendPanel: React.FC<MachineTrendPanelProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <div className="relative w-full max-w-sm">
-          <Factory className="absolute left-3.5 top-3.5 w-4 h-4 text-blue-600 pointer-events-none" />
-          <select
-            value={selectedMachine}
-            onChange={(e) => setSelectedMachine(Number(e.target.value))}
-            className={`w-full border rounded-xl py-2.5 pl-10 pr-4 text-xs md:text-sm font-black focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-sm ${inputBg}`}
-          >
+        <div className="w-full max-w-sm">
+          <div className="grid grid-cols-1 gap-2">
             {MACHINES.map((m) => {
-              const emojis = ['🤖', '⚙️', '⚡', '🚀', '🔮', '📦', '🌟'];
-              const emoji = emojis[(m.id - 1) % emojis.length];
+              const isSelected = selectedMachine === m.id;
               return (
-                <option key={m.id} value={m.id}>
-                  {emoji} {m.name}
-                </option>
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setSelectedMachine(m.id)}
+                  style={
+                    isSelected
+                      ? {
+                          borderColor: m.color,
+                          color: m.color,
+                          backgroundColor: `${m.color}18`,
+                          boxShadow: `0 0 0 2px ${m.color}38, 0 6px 14px -4px ${m.color}55`,
+                        }
+                      : undefined
+                  }
+                  className={`relative overflow-hidden py-2.5 px-4 rounded-2xl font-black text-xs md:text-sm transition-all duration-200 flex items-center justify-center gap-2 border active:scale-95 ${
+                    isSelected
+                      ? 'scale-[1.01]'
+                      : 'bg-slate-50/90 border-slate-200/80 text-slate-700 hover:bg-white hover:border-slate-300'
+                  }`}
+                >
+                  <span
+                    className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full transition-all"
+                    style={{ backgroundColor: m.color }}
+                  ></span>
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: m.color }}></span>
+                  <span className="font-display">{m.name}</span>
+                </button>
               );
             })}
-          </select>
+          </div>
         </div>
       </div>
 

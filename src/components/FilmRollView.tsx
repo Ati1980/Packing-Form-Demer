@@ -769,17 +769,40 @@ const FilmRollView: React.FC<FilmRollViewProps> = ({
                   <label className="text-xs font-bold text-slate-700 block mb-1.5 flex items-center gap-1.5">
                     <Factory className="w-4 h-4 text-blue-600" /> เลือกเครื่อง (Machine)
                   </label>
-                  <select
-                    value={filmMachine}
-                    onChange={(e) => setFilmMachine(Number(e.target.value))}
-                    className={`w-full border rounded-xl py-2.5 px-3 text-sm font-bold transition-all ${inputBg}`}
-                  >
-                    {MACHINES.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="grid grid-cols-1 gap-2">
+                    {MACHINES.map((m) => {
+                      const isSelected = filmMachine === m.id;
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => setFilmMachine(m.id)}
+                          style={
+                            isSelected
+                              ? {
+                                  borderColor: m.color,
+                                  color: m.color,
+                                  backgroundColor: `${m.color}18`,
+                                  boxShadow: `0 0 0 2px ${m.color}38, 0 6px 14px -4px ${m.color}55`,
+                                }
+                              : undefined
+                          }
+                          className={`relative overflow-hidden py-2.5 px-4 rounded-2xl font-bold text-xs sm:text-sm transition-all duration-200 flex items-center justify-center gap-2 border active:scale-95 ${
+                            isSelected
+                              ? 'scale-[1.01]'
+                              : 'bg-slate-50/90 border-slate-200/80 text-slate-700 hover:bg-white hover:border-slate-300'
+                          }`}
+                        >
+                          <span
+                            className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full transition-all"
+                            style={{ backgroundColor: m.color }}
+                          ></span>
+                          <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: m.color }}></span>
+                          <span className="font-display">{m.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
                 <div>
                   <label className="text-xs font-bold text-slate-700 block mb-1.5 flex items-center gap-1.5">

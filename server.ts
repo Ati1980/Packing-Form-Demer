@@ -480,6 +480,11 @@ ${JSON.stringify((records || []).slice(0, 30), null, 2)}
     }
   });
 
+  app.use("/assets/aistudio", (_req, res, next) => {
+    res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
+    next();
+  });
+
   // Vite middleware for frontend development
   const vite = await createViteServer({
     server: { middlewareMode: true },

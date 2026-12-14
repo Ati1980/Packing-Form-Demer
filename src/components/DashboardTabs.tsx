@@ -18,6 +18,7 @@ import type * as XLSXType from 'xlsx-js-style';
 import { InspectionRecord } from '../types';
 import {
   MACHINES,
+  isSameMachineName,
   MACHINE_SPEED_SPECS,
   INSPECTORS,
   FILTER_YEARS,
@@ -36,7 +37,7 @@ import {
 } from '../services/localAiAnalyzer';
 
 const getMaintenanceInsights = (machineName: string, recs: InspectionRecord[]) => {
-  const mRecs = recs.filter((r) => r.machine === machineName);
+  const mRecs = recs.filter((r) => isSameMachineName(r.machine, machineName));
   if (mRecs.length === 0) {
     return {
       level: 'optimal',
@@ -70,9 +71,9 @@ const getMaintenanceInsights = (machineName: string, recs: InspectionRecord[]) =
 };
 
 const getMachineSpec = (mName: string) => {
-  const found = MACHINES.find((m) => m.name === mName);
-  const id = found ? found.id : 1;
-  return MACHINE_SPEED_SPECS[id] || { std: 34.67, set: 45.00 };
+  const found = MACHINES.find((m) => isSameMachineName(m.name, mName));
+  const id = found ? found.id : 3;
+  return MACHINE_SPEED_SPECS[id] || { std: 30.00, set: 25.00 };
 };
 
 const computeOperatorData = (
@@ -90,19 +91,19 @@ const computeOperatorData = (
       if (!matchDatetime && !matchReportDate) return false;
     }
     if (dashFilterShift !== 'all' && r.shift !== dashFilterShift) return false;
-    if (dashFilterMachine !== 'all' && r.machine !== dashFilterMachine) return false;
+    if (dashFilterMachine !== 'all' && !isSameMachineName(r.machine, dashFilterMachine)) return false;
     return true;
   });
 
   const activeRecs = insRecs;
 
-  let machineNames = Array.from(new Set(activeRecs.map((r) => r.machine || 'เครื่องบรรจุ 1Kg No.1')));
+  let machineNames = Array.from(new Set(activeRecs.map((r) => r.machine || 'เครื่องบรรจุ 1Kg Demer')));
   if (dashFilterMachine !== 'all') {
-    machineNames = machineNames.filter((mName) => mName === dashFilterMachine);
+    machineNames = machineNames.filter((mName) => isSameMachineName(mName, dashFilterMachine));
   }
 
   const machineRows = machineNames.map((mName) => {
-    const subRecs = activeRecs.filter((r) => r.machine === mName);
+    const subRecs = activeRecs.filter((r) => isSameMachineName(r.machine, mName));
     const subPlan = subRecs.reduce((acc, r) => acc + (r.shiftType === '12h' ? 720 : 480), 0);
     const subBd = subRecs.reduce((acc, r) => acc + (r.breakdownMin ?? 0), 0);
     const subRun = Math.max(0, subPlan - subBd);
@@ -193,7 +194,7 @@ const getMachineOnlyList = (
     }
     if (dashFilterShift !== 'all' && r.shift !== dashFilterShift) return false;
     if (dashFilterOperator !== 'all' && r.operator !== dashFilterOperator) return false;
-    if (dashFilterMachine !== 'all' && r.machine !== dashFilterMachine) return false;
+    if (dashFilterMachine !== 'all' && !isSameMachineName(r.machine, dashFilterMachine)) return false;
     return true;
   });
 
@@ -204,7 +205,7 @@ const getMachineOnlyList = (
 
   return machineNames
     .map((mName) => {
-      const subRecs = filtered.filter((r) => r.machine === mName);
+      const subRecs = filtered.filter((r) => isSameMachineName(r.machine, mName));
       const subPlan = subRecs.reduce((acc, r) => acc + (r.shiftType === '12h' ? 720 : 480), 0);
       const subBd = subRecs.reduce((acc, r) => acc + (r.breakdownMin ?? 0), 0);
       const subRun = Math.max(0, subPlan - subBd);
@@ -546,7 +547,7 @@ export const MachineTrendPanel: React.FC<MachineTrendPanelProps> = ({
 
   const insight = getMaintenanceInsights(activeMachineObj.name, sealTrendSourceRecords);
   const triggerMachineAi = () => {
-    const machineRecs = sealTrendSourceRecords.filter((r) => r.machine === activeMachineObj.name).slice(0, 25);
+    const machineRecs = sealTrendSourceRecords.filter((r) => isSameMachineName(r.machine, activeMachineObj.name)).slice(0, 25);
     const machineSpeedSpec = customSpeedSpecs[activeMachineObj.id] || MACHINE_SPEED_SPECS[activeMachineObj.id];
     runLocalAiAnalysis(
       () => analyzeMachineLocally(activeMachineObj.name, machineRecs, machineSpeedSpec),
@@ -1659,7 +1660,7 @@ const DashboardView: React.FC<DashboardViewProps> = ({
         if (String(y) !== statsFilterYear) return false;
       }
       if (statsFilterDate && !matchesDateFilter(dateStr, statsFilterDate)) return false;
-      if (statsFilterMachine !== 'all' && machineStr !== statsFilterMachine) return false;
+      if (statsFilterMachine !== 'all' && !isSameMachineName(machineStr, statsFilterMachine)) return false;
       return true;
     };
 
@@ -1759,9 +1760,9 @@ const DashboardView: React.FC<DashboardViewProps> = ({
       })),
       machines: MACHINES.map((m) => ({
         name: m.name,
-        seal: filteredSealStats.filter((r) => r.machine === m.name).length,
-        oee: filteredOeeStats.filter((r: any) => (r.machine ?? r['เครื่องจักร']) === m.name).length,
-        film: filteredFilmStats.filter((fr) => fr.machine === m.name).length,
+        seal: filteredSealStats.filter((r) => isSameMachineName(r.machine, m.name)).length,
+        oee: filteredOeeStats.filter((r: any) => isSameMachineName(r.machine ?? r['เครื่องจักร'], m.name)).length,
+        film: filteredFilmStats.filter((fr) => isSameMachineName(fr.machine, m.name)).length,
       })),
       recentDaily: dailyRows.map(([date, counts]) => ({ date, ...counts })),
     });
@@ -2006,9 +2007,9 @@ const DashboardView: React.FC<DashboardViewProps> = ({
                 </thead>
                 <tbody className="divide-y divide-slate-200/75 bg-white/82 backdrop-blur-md">
                   {MACHINES.map((m) => {
-                    const mSeal = filteredSealStats.filter((r) => r.machine === m.name);
-                    const mOee = filteredOeeStats.filter((r: any) => (r.machine ?? r['เครื่องจักร']) === m.name);
-                    const mFilm = filteredFilmStats.filter((fr) => fr.machine === m.name);
+                    const mSeal = filteredSealStats.filter((r) => isSameMachineName(r.machine, m.name));
+                    const mOee = filteredOeeStats.filter((r: any) => isSameMachineName(r.machine ?? r['เครื่องจักร'], m.name));
+                    const mFilm = filteredFilmStats.filter((fr) => isSameMachineName(fr.machine, m.name));
                     const tot = mSeal.length + mOee.length + mFilm.length;
                     const latestSeal = mSeal[0];
                     return (

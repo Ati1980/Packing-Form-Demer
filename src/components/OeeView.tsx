@@ -29,6 +29,8 @@ import {
 } from './OeeShiftIndicator';
 import {
   MACHINES,
+  getMachineShortLabel,
+  isSameMachineName,
   INSPECTORS,
   FILTER_YEARS,
   parseFormattedNumber,
@@ -69,6 +71,7 @@ const toYMD = (val?: string): string => {
 
 const extractPacking1KgMachineNo = (machineName?: string): number | null => {
   if (!machineName) return null;
+  if (/demer/i.test(String(machineName))) return 3;
   const m = String(machineName).match(/เครื่องบรรจุ\s*1\s*kg\s*(?:no\.?\s*)?(\d+)/i);
   if (!m) return null;
   const n = parseInt(m[1], 10);
@@ -447,7 +450,7 @@ const OeeView: React.FC<OeeViewProps> = ({
       showToast('กรุณากรอกข้อมูล OEE ให้ครบทุกหัวข้อ (ยกเว้นหมายเหตุ)');
       return;
     }
-    const m = MACHINES.find((item) => item.id === selectedMachine)!;
+    const m = MACHINES.find((item) => item.id === selectedMachine) || MACHINES[0];
     const usedEventIds =
       notes.trim().length > 0
         ? Array.from(
@@ -586,7 +589,7 @@ const OeeView: React.FC<OeeViewProps> = ({
 
   const oeeList = allOeeRecords.filter((item) => {
     const r = item as any;
-    const machineName = r.machine ?? r['เครื่องจักร'] ?? 'เครื่องบรรจุ 1Kg No.1';
+    const machineName = r.machine ?? r['เครื่องจักร'] ?? 'เครื่องบรรจุ 1Kg Demer';
     const shiftVal = r.shift ?? 'A';
     const operatorVal = r.operator ?? r['ชื่อผู้บันทึก'] ?? '-';
     const reportDateVal = r.reportDate ?? r['ข้อมูลวันที่'] ?? r.datetime ?? '';
@@ -596,7 +599,7 @@ const OeeView: React.FC<OeeViewProps> = ({
       if (String(y) !== oeeFilterYear) return false;
     }
     if (oeeFilterDate && !matchesDateFilter(reportDateVal, oeeFilterDate)) return false;
-    if (oeeFilterMachine !== 'all' && machineName !== oeeFilterMachine) return false;
+    if (oeeFilterMachine !== 'all' && !isSameMachineName(machineName, oeeFilterMachine)) return false;
     if (oeeFilterShift !== 'all' && shiftVal !== oeeFilterShift) return false;
     if (oeeFilterOperator !== 'all' && operatorVal !== oeeFilterOperator) return false;
     return true;
@@ -673,7 +676,7 @@ const OeeView: React.FC<OeeViewProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
               <span className="font-bold text-xs sm:text-sm tracking-wide font-display">
-                เครื่องบรรจุ 1Kg • No.{activeMachineObj.id}
+                เครื่องบรรจุ 1Kg • {getMachineShortLabel(activeMachineObj)}
               </span>
             </div>
             <span className="h-4 w-px bg-white/35"></span>
@@ -707,8 +710,8 @@ const OeeView: React.FC<OeeViewProps> = ({
             </div>
             <span className="text-[11px] sm:text-xs font-black font-display truncate">
               {isActiveShiftRecorded && activeShiftSlot?.latestRecord
-                ? `กะ ${shift} (${shiftType === '12h' ? '12 ชม.' : '8 ชม.'}) No.${activeMachineObj.id} บันทึกแล้ว • OEE ${activeShiftSlot.avgOeePct?.toFixed(1)}% (${activeShiftSlot.latestRecord.operator || '-'})`
-                : `เตือนบันทึก OEE • กะ ${shift} (${shiftType === '12h' ? '12 ชม.' : '8 ชม.'}) No.${activeMachineObj.id} (${formatYMDToDMY(activeDateYMD)}) ยังไม่บันทึก!`}
+                ? `กะ ${shift} (${shiftType === '12h' ? '12 ชม.' : '8 ชม.'}) ${getMachineShortLabel(activeMachineObj)} บันทึกแล้ว • OEE ${activeShiftSlot.avgOeePct?.toFixed(1)}% (${activeShiftSlot.latestRecord.operator || '-'})`
+                : `เตือนบันทึก OEE • กะ ${shift} (${shiftType === '12h' ? '12 ชม.' : '8 ชม.'}) ${getMachineShortLabel(activeMachineObj)} (${formatYMDToDMY(activeDateYMD)}) ยังไม่บันทึก!`}
             </span>
           </div>
 
@@ -1505,8 +1508,8 @@ const OeeView: React.FC<OeeViewProps> = ({
                       <tbody className="divide-y divide-slate-200/75 bg-white/82 backdrop-blur-md">
                         {oeeList.slice(0, oeeVisibleCount).map((item, idx) => {
                           const r = item as any;
-                          const machineName = r.machine ?? r['เครื่องจักร'] ?? 'เครื่องบรรจุ 1Kg No.1';
-                          const m = MACHINES.find((it) => it.name === machineName) || { color: '#3b82f6', name: machineName };
+                          const machineName = r.machine ?? r['เครื่องจักร'] ?? 'เครื่องบรรจุ 1Kg Demer';
+                          const m = MACHINES.find((it) => isSameMachineName(it.name, machineName)) || { color: '#eab308', name: machineName };
                           const shiftVal = r.shift ?? 'A';
                           const shiftTypeVal = r.shiftType ?? r['shift duration type'] ?? '8h';
                           const operatorVal = r.operator ?? r['ชื่อผู้บันทึก'] ?? '-';

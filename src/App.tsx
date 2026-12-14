@@ -45,6 +45,7 @@ import {
   INSPECTORS,
   pad,
   getDefaultShiftTypeByDate,
+  getMachineShortLabel,
 } from './constants/packing';
 import { LocalCache, SealQuarter, loadDatabaseService } from './services/localCache';
 import {
@@ -96,7 +97,7 @@ export default function App() {
   const [statsFilterDate, setStatsFilterDate] = useState<string>('');
   const [statsFilterMachine, setStatsFilterMachine] = useState<string>('all');
 
-  const [selectedMachine, setSelectedMachine] = useState<number>(1);
+  const [selectedMachine, setSelectedMachine] = useState<number>(3);
   const [records, setRecords] = useState<InspectionRecord[]>([]);
   const [sealTempRecords, setSealTempRecords] = useState<InspectionRecord[]>([]);
   const [filmRecords, setFilmRecords] = useState<any[]>([]);
@@ -318,7 +319,15 @@ export default function App() {
     raf1 = requestAnimationFrame(() => {
       hydrateLocalCaches();
       raf2 = requestAnimationFrame(() => {
-        dbTimer = setTimeout(bootDatabaseAndSync, 30);
+        if (typeof winWithIdle.requestIdleCallback === 'function') {
+          idleId = winWithIdle.requestIdleCallback(() => {
+            void bootDatabaseAndSync();
+          }, { timeout: 500 });
+        } else {
+          dbTimer = setTimeout(() => {
+            void bootDatabaseAndSync();
+          }, 120);
+        }
       });
     });
 
@@ -349,6 +358,12 @@ export default function App() {
       });
     }
   }, [selectedMachine, no1Group]);
+
+  useEffect(() => {
+    if (currentView === 'form' && formSubTab === 'form' && selectedMachine !== 3) {
+      setSelectedMachine(3);
+    }
+  }, [currentView, formSubTab, selectedMachine]);
 
   const handleSealQuarterFilterChange = async (nextYear: string, nextQuarter: string) => {
     setSealFilterYear(nextYear);
@@ -409,7 +424,7 @@ export default function App() {
       showToast('กรุณาเลือกผลการตรวจสอบ QC ให้ครบทุกหัวข้อ');
       return;
     }
-    const m = MACHINES.find((item) => item.id === selectedMachine)!;
+    const m = MACHINES.find((item) => item.id === selectedMachine) || MACHINES[0];
 
     const newRec: InspectionRecord = {
       id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
@@ -508,7 +523,7 @@ export default function App() {
 
   const activeMachineObj = MACHINES.find((m) => m.id === selectedMachine) || MACHINES[0];
 
-  const appBg = 'bg-pink-50 text-slate-800';
+  const appBg = 'bg-sky-50 text-slate-800';
   const navbarBg = 'bg-white/85 border-white/85 shadow-glass glass-sheen mobile-nav-glass';
   const cardBg = 'bg-white/88 border-white/85 shadow-glass glass-panel';
   const subCardBg =
@@ -545,28 +560,31 @@ export default function App() {
 
   return (
     <div className={`min-h-screen ${appBg} font-sans relative overflow-x-hidden transition-colors duration-300`}>
-      {/* Background Image (compressed pink-smoke-bg.webp ~31KB) */}
-      <div
+      {/* Background Image (compressed hex-blue-bg.webp ~33KB with async decode & high priority) */}
+      <img
+        src="./assets/aistudio/hex-blue-bg.webp"
+        alt=""
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none bg-cover bg-center bg-no-repeat animate-glass-bg"
-        style={{ backgroundImage: "url('./assets/aistudio/pink-smoke-bg.webp')" }}
+        fetchPriority="high"
+        decoding="async"
+        className="fixed inset-0 z-0 w-full h-full object-cover pointer-events-none select-none"
       />
       {/* Subtle Atmospheric Glass Scrim & Desktop Ambient Orbs */}
       <div
         aria-hidden="true"
-        className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-br from-pink-50/15 via-white/10 to-sky-50/15"
+        className="fixed inset-0 z-0 pointer-events-none bg-gradient-to-br from-sky-50/15 via-white/10 to-cyan-50/15"
       />
       <div
         aria-hidden="true"
-        className="hidden md:block fixed -top-24 -left-24 w-96 h-96 rounded-full pointer-events-none z-0 bg-pink-300/25 blur-3xl animate-glass-orb"
+        className="hidden md:block fixed -top-24 -left-24 w-96 h-96 rounded-full pointer-events-none z-0 bg-sky-300/20 blur-3xl animate-glass-orb"
       />
       <div
         aria-hidden="true"
-        className="hidden md:block fixed top-1/3 -right-28 w-[28rem] h-[28rem] rounded-full pointer-events-none z-0 bg-purple-300/22 blur-3xl animate-glass-orb-alt"
+        className="hidden md:block fixed top-1/3 -right-28 w-[28rem] h-[28rem] rounded-full pointer-events-none z-0 bg-cyan-300/20 blur-3xl animate-glass-orb-alt"
       />
       <div
         aria-hidden="true"
-        className="hidden md:block fixed -bottom-24 left-1/3 w-80 h-80 rounded-full pointer-events-none z-0 bg-sky-300/22 blur-3xl animate-glass-orb"
+        className="hidden md:block fixed -bottom-24 left-1/3 w-80 h-80 rounded-full pointer-events-none z-0 bg-blue-200/20 blur-3xl animate-glass-orb"
       />
 
       <div className="max-w-7xl mx-auto min-h-screen flex flex-col pb-24 md:pb-10 relative z-10">
@@ -755,7 +773,7 @@ export default function App() {
                     <div className="flex items-center gap-2">
                       <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
                       <span className="font-bold text-xs sm:text-sm tracking-wide font-display">
-                        เครื่องบรรจุ 1Kg • No.{activeMachineObj.id}
+                        เครื่องบรรจุ 1Kg • {getMachineShortLabel(activeMachineObj)}
                       </span>
                     </div>
                     <span className="h-4 w-px bg-white/35"></span>
@@ -794,8 +812,8 @@ export default function App() {
                       </div>
                       <span className="text-[11px] sm:text-xs font-black font-display truncate">
                         {isCheckedNow
-                          ? `รอบ ${curSlot.shortLabel} น. No.${activeMachineObj.id} ตรวจแล้ว (${curSlot.latestTime || '-'} น.)`
-                          : `เตือนตรวจทุก 2 ชม. • รอบ ${curSlot.shortLabel} น. No.${activeMachineObj.id} ยังไม่ได้ตรวจ! (เหลือ ${currentTwoHourSummary.remainingMinutesInCurrentSlot} น.)`}
+                          ? `รอบ ${curSlot.shortLabel} น. ${getMachineShortLabel(activeMachineObj)} ตรวจแล้ว (${curSlot.latestTime || '-'} น.)`
+                          : `เตือนตรวจทุก 2 ชม. • รอบ ${curSlot.shortLabel} น. ${getMachineShortLabel(activeMachineObj)} ยังไม่ได้ตรวจ! (เหลือ ${currentTwoHourSummary.remainingMinutesInCurrentSlot} น.)`}
                       </span>
                     </div>
 
@@ -944,8 +962,8 @@ export default function App() {
                         <span>เลือกเครื่องจักร (Machine)</span>
                         <span className="text-rose-500">*</span>
                       </label>
-                      <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-3 gap-2">
-                        {MACHINES.map((m) => {
+                      <div className="grid grid-cols-1 gap-2">
+                        {MACHINES.filter((m) => m.id === 3).map((m) => {
                           const isSelected = selectedMachine === m.id;
                           return (
                             <button
@@ -962,9 +980,9 @@ export default function App() {
                                     }
                                   : undefined
                               }
-                              className={`relative overflow-hidden py-2.5 px-2 rounded-2xl font-bold text-xs sm:text-sm transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 ${
+                              className={`relative overflow-hidden py-2.5 px-3 rounded-2xl font-bold text-xs sm:text-sm transition-all duration-200 flex items-center justify-center gap-1.5 border active:scale-95 ${
                                 isSelected
-                                  ? 'scale-[1.02]'
+                                  ? 'scale-[1.01]'
                                   : 'bg-slate-50/90 border-slate-200/80 text-slate-700 hover:bg-white hover:border-slate-300'
                               }`}
                             >
@@ -973,7 +991,7 @@ export default function App() {
                                 style={{ backgroundColor: m.color }}
                               ></span>
                               <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }}></span>
-                              <span className="font-display">No.{m.id}</span>
+                              <span className="font-display">{getMachineShortLabel(m)}</span>
                             </button>
                           );
                         })}

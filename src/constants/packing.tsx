@@ -10,15 +10,29 @@ import {
 } from 'lucide-react';
 import { Machine, InspectionRecord } from '../types';
 
-export const MACHINES: (Machine & { icon: any; badgeColor: string })[] = [
-  { id: 1, name: 'เครื่องบรรจุ 1Kg No.1', color: '#ef4444', icon: Cpu, badgeColor: 'bg-red-50 text-red-600 border-red-200' },
-  { id: 2, name: 'เครื่องบรรจุ 1Kg No.2', color: '#f59e0b', icon: Layers, badgeColor: 'bg-amber-50 text-amber-600 border-amber-200' },
-  { id: 3, name: 'เครื่องบรรจุ 1Kg No.3', color: '#eab308', icon: Zap, badgeColor: 'bg-yellow-50 text-yellow-600 border-yellow-200' },
-  { id: 4, name: 'เครื่องบรรจุ 1Kg No.4', color: '#10b981', icon: Activity, badgeColor: 'bg-emerald-50 text-emerald-600 border-emerald-200' },
-  { id: 5, name: 'เครื่องบรรจุ 1Kg No.5', color: '#3b82f6', icon: GaugeCircle, badgeColor: 'bg-blue-50 text-blue-600 border-blue-200' },
-  { id: 6, name: 'เครื่องบรรจุ 1Kg No.6', color: '#8b5cf6', icon: Box, badgeColor: 'bg-purple-50 text-purple-600 border-purple-200' },
-  { id: 7, name: 'เครื่องบรรจุ 1Kg No.7', color: '#ec4899', icon: Sparkles, badgeColor: 'bg-pink-50 text-pink-600 border-pink-200' },
+export const MACHINES: (Machine & { shortName?: string; icon: any; badgeColor: string })[] = [
+  { id: 3, name: 'เครื่องบรรจุ 1Kg Demer', shortName: 'Demer', color: '#eab308', icon: Zap, badgeColor: 'bg-yellow-50 text-yellow-600 border-yellow-200' },
 ];
+
+export const getMachineShortLabel = (machine: { id: number; shortName?: string }): string =>
+  machine.shortName || `No.${machine.id}`;
+
+export const isSameMachineName = (a?: string | null, b?: string | null): boolean => {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  const normalize = (s: string) => {
+    const trimmed = s.trim();
+    if (
+      trimmed === 'เครื่องบรรจุ 1Kg No.3' ||
+      trimmed === 'เครื่องบรรจุ 1 Kg 3' ||
+      trimmed === 'Demer'
+    ) {
+      return 'เครื่องบรรจุ 1Kg Demer';
+    }
+    return trimmed;
+  };
+  return normalize(a) === normalize(b);
+};
 
 export const MACHINE_DEFAULTS: Record<number, any> = {
   1: {

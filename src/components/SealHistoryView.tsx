@@ -15,6 +15,7 @@ import {
 import { InspectionRecord } from '../types';
 import {
   MACHINES,
+  isSameMachineName,
   INSPECTORS,
   FILTER_YEARS,
   matchesDateFilter,
@@ -103,7 +104,7 @@ const SealHistoryView: React.FC<SealHistoryViewProps> = ({
       if (sealFilterQuarter !== 'all' && qInfo.quarter !== sealFilterQuarter) return false;
     }
     if (sealFilterDate && !matchesDateFilter(recDate, sealFilterDate)) return false;
-    if (sealFilterMachine !== 'all' && r.machine !== sealFilterMachine) return false;
+    if (sealFilterMachine !== 'all' && !isSameMachineName(r.machine, sealFilterMachine)) return false;
     if (sealFilterShift !== 'all' && r.shift !== sealFilterShift) return false;
     if (sealFilterOperator !== 'all' && r.operator !== sealFilterOperator) return false;
     return true;
@@ -345,7 +346,7 @@ const SealHistoryView: React.FC<SealHistoryViewProps> = ({
 
           <div className="flex flex-col gap-2">
             {visibleSealLogs.map((r, idx) => {
-              const m = MACHINES.find((item) => item.name === r.machine) || { id: 1, name: r.machine, color: '#3b82f6' };
+              const m = MACHINES.find((item) => isSameMachineName(item.name, r.machine)) || { id: 1, name: r.machine, color: '#3b82f6' };
               const ok = recordOk(r);
               const rowKey = getSealRowKey(r, idx);
               const isRowExpanded = !!expandedCards[rowKey];

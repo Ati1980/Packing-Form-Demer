@@ -20,6 +20,7 @@ import {
   Wrench
 } from 'lucide-react';
 import { DailyEventRecord } from '../types';
+import { isSameMachineName } from '../constants/packing';
 import { DatabaseService } from '../services/database';
 import {
   Modern24HTimeInput,
@@ -37,20 +38,7 @@ export interface EventMachineOption {
 }
 
 export const EVENT_MACHINES: EventMachineOption[] = [
-  { id: 1, name: 'เครื่องบรรจุ 1 Kg 1', shortName: 'เครื่องบรรจุ 1 Kg 1', color: '#ef4444' },
-  { id: 2, name: 'เครื่องบรรจุ 1 Kg 2', shortName: 'เครื่องบรรจุ 1 Kg 2', color: '#f59e0b' },
-  { id: 3, name: 'เครื่องบรรจุ 1 Kg 3', shortName: 'เครื่องบรรจุ 1 Kg 3', color: '#eab308' },
-  { id: 4, name: 'เครื่องบรรจุ 1 Kg 4', shortName: 'เครื่องบรรจุ 1 Kg 4', color: '#10b981' },
-  { id: 5, name: 'เครื่องบรรจุ 1 Kg 5', shortName: 'เครื่องบรรจุ 1 Kg 5', color: '#3b82f6' },
-  { id: 6, name: 'เครื่องบรรจุ 1 Kg 6', shortName: 'เครื่องบรรจุ 1 Kg 6', color: '#8b5cf6' },
-  { id: 7, name: 'เครื่องบรรจุ 1 Kg 7', shortName: 'เครื่องบรรจุ 1 Kg 7', color: '#ec4899' },
-  { id: 8, name: 'BIB 1', shortName: 'BIB 1', color: '#06b6d4' },
-  { id: 9, name: 'BIB 2', shortName: 'BIB 2', color: '#0ea5e9' },
-  { id: 10, name: 'BIB 3', shortName: 'BIB 3', color: '#6366f1' },
-  { id: 11, name: 'ระบบลำเลียง', shortName: 'ระบบลำเลียง', color: '#14b8a6' },
-  { id: 12, name: 'Robot', shortName: 'Robot', color: '#7c3aed' },
-  { id: 13, name: 'รอน้ำตาล', shortName: 'รอน้ำตาล', color: '#f97316' },
-  { id: 14, name: 'อื่นๆ', shortName: 'อื่นๆ', color: '#64748b' }
+  { id: 3, name: 'เครื่องบรรจุ 1Kg Demer', shortName: 'เครื่องบรรจุ 1Kg Demer', color: '#eab308' }
 ];
 
 const BASE_FILTER_YEARS = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036];
@@ -135,7 +123,6 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
   defaultOperator = ''
 }) => {
   const [eventMachine, setEventMachine] = useState<string>(EVENT_MACHINES[0].name);
-  const [otherMachineText, setOtherMachineText] = useState<string>('');
   const [eventDate, setEventDate] = useState<string>(() => getTodayYMD());
   const [eventShift, setEventShift] = useState<'A' | 'B' | 'C'>('A');
   const [eventShiftType, setEventShiftType] = useState<'8h' | '12h'>(() => getDefaultShiftTypeByDate());
@@ -158,11 +145,6 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
   const durationMin = useMemo(
     () => (isValid24HTime(startTime) && isValid24HTime(endTime) ? calculateDowntimeMinutes(startTime, endTime) : 0),
     [startTime, endTime]
-  );
-
-  const namedMachineSet = useMemo(
-    () => new Set(EVENT_MACHINES.filter(m => m.name !== 'อื่นๆ').map(m => m.name)),
-    []
   );
 
   const availableYears = useMemo(() => {
@@ -189,16 +171,14 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
         if (y !== filterYear) return false;
       }
       if (filterDate && ev.eventDate !== filterDate) return false;
-      if (filterMachine === '__other__') {
-        if (namedMachineSet.has(ev.machine)) return false;
-      } else if (filterMachine !== 'all' && ev.machine !== filterMachine) {
+      if (filterMachine !== 'all' && !isSameMachineName(ev.machine, filterMachine)) {
         return false;
       }
       if (filterShift !== 'all' && ev.shift !== filterShift) return false;
       if (filterOperator !== 'all' && ev.operator !== filterOperator) return false;
       return true;
     });
-  }, [events, filterYear, filterDate, filterMachine, filterShift, filterOperator, namedMachineSet]);
+  }, [events, filterYear, filterDate, filterMachine, filterShift, filterOperator]);
 
   const hasActiveFilters =
     filterYear !== 'all' ||
@@ -238,7 +218,6 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
     setEndTime('');
     setDetail('');
     setSolution('');
-    setOtherMachineText('');
   };
 
   const handleSubmitEvent = async (e: React.FormEvent) => {
@@ -246,10 +225,6 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
     if (isSubmitting) return;
     if (!eventOperator.trim()) {
       showToast('กรุณาเลือกชื่อผู้บันทึก');
-      return;
-    }
-    if (eventMachine === 'อื่นๆ' && !otherMachineText.trim()) {
-      showToast('กรุณาระบุชื่อเครื่องจักร / รายการอื่นๆ');
       return;
     }
     const normStart = isValid24HTime(startTime) ? startTime : normalize24HOnBlur(startTime);
@@ -263,10 +238,7 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
       return;
     }
 
-    const finalMachineName =
-      eventMachine === 'อื่นๆ'
-        ? `อื่นๆ: ${otherMachineText.trim()}`.slice(0, 100)
-        : eventMachine;
+    const finalMachineName = eventMachine;
     const computedDuration = calculateDowntimeMinutes(normStart, normEnd);
 
     setIsSubmitting(true);
@@ -336,7 +308,7 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
       'กะ',
       'ระยะเวลากะ',
       'ผู้บันทึก',
-      'รายการ (13 รายการ)',
+      'เครื่องจักร',
       'เริ่มต้น',
       'สิ้นสุด',
       'รวม (นาที)',
@@ -524,11 +496,11 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
           </div>
         </div>
 
-        {/* 2. Machine / Station Selector (Dropdown: 13 Items + อื่นๆ) */}
+        {/* 2. Machine / Station Selector */}
         <div className="space-y-2.5 pt-1 border-t border-slate-200/70">
           <label className="text-xs sm:text-sm font-bold text-slate-800 flex items-center gap-1.5">
             <Factory className="w-4 h-4 text-blue-600" />
-            <span>เลือกรายการ / เครื่องจักรที่เกิดเหตุการณ์</span>
+            <span>เครื่องจักรที่เกิดเหตุการณ์</span>
             <span className="text-rose-500">*</span>
           </label>
           <div className="relative">
@@ -543,28 +515,14 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
               required
               className={`w-full appearance-none border rounded-2xl py-3 pl-9 pr-10 text-xs sm:text-sm font-bold font-display cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500/30 transition-all ${inputBg}`}
             >
-              {EVENT_MACHINES.map((m, idx) => (
+              {EVENT_MACHINES.map((m) => (
                 <option key={m.id} value={m.name}>
-                  {idx < 13 ? `${idx + 1}. ${m.name}` : `อื่นๆ (พิมพ์ระบุเอง)`}
+                  {m.name}
                 </option>
               ))}
             </select>
             <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
           </div>
-
-          {eventMachine === 'อื่นๆ' && (
-            <div className="pt-1">
-              <input
-                type="text"
-                value={otherMachineText}
-                onChange={e => setOtherMachineText(e.target.value)}
-                maxLength={85}
-                required
-                placeholder="พิมพ์ระบุเครื่องจักร / จุดงานอื่นๆ..."
-                className={`w-full border rounded-2xl py-2.5 px-3.5 text-xs sm:text-sm font-semibold focus:outline-none ${inputBg}`}
-              />
-            </div>
-          )}
         </div>
 
         {/* 3. Downtime Start - End & Auto Duration (Modern 24H Segmented Input) */}
@@ -834,9 +792,9 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
               onChange={e => setFilterMachine(e.target.value)}
               className="w-full text-xs font-bold border border-slate-200 rounded-xl p-2 bg-white text-slate-900"
             >
-              <option value="all">All (ทุกเครื่อง / 13 รายการ)</option>
+              <option value="all">All (ทั้งหมด)</option>
               {EVENT_MACHINES.map(m => (
-                <option key={m.id} value={m.name === 'อื่นๆ' ? '__other__' : m.name}>
+                <option key={m.id} value={m.name}>
                   {m.name}
                 </option>
               ))}
@@ -903,7 +861,7 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
               <tr className="bg-slate-100/90 border-b border-slate-200 text-[11px] font-black text-slate-700 uppercase">
                 <th className="py-2.5 px-3 text-center w-12">#</th>
                 <th className="py-2.5 px-3">วันที่ / กะ</th>
-                <th className="py-2.5 px-3">รายการ (13 รายการ)</th>
+                <th className="py-2.5 px-3">เครื่องจักร</th>
                 <th className="py-2.5 px-3 text-center">เริ่มต้น – สิ้นสุด</th>
                 <th className="py-2.5 px-3 text-right">รวม (นาที)</th>
                 <th className="py-2.5 px-3">รายละเอียดว่าเป็นอะไร</th>
@@ -924,7 +882,7 @@ export const DailyEventView: React.FC<DailyEventViewProps> = ({
                 </tr>
               ) : (
                 filteredEvents.map((ev, idx) => {
-                  const m = EVENT_MACHINES.find(item => item.name === ev.machine);
+                  const m = EVENT_MACHINES.find(item => isSameMachineName(item.name, ev.machine)) || EVENT_MACHINES[0];
                   return (
                     <tr key={ev.id} className="hover:bg-blue-50/40 transition-colors">
                       <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-500">

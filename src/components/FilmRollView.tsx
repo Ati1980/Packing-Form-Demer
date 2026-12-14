@@ -19,6 +19,7 @@ import { Modern24HTimeInput, isValid24HTime, normalize24HOnBlur } from './Modern
 import DeletePinModal from './DeletePinModal';
 import {
   MACHINES,
+  isSameMachineName,
   INSPECTORS,
   FILTER_YEARS,
   pad,
@@ -57,7 +58,7 @@ const FilmRollView: React.FC<FilmRollViewProps> = ({
   cardBg,
   inputBg,
 }) => {
-  const [filmMachine, setFilmMachine] = useState<number>(1);
+  const [filmMachine, setFilmMachine] = useState<number>(3);
   const [filmOperator, setFilmOperator] = useState<string>(defaultOperator || '');
   const [filmShift, setFilmShift] = useState<string>('A');
   const [filmShiftType, setFilmShiftType] = useState<'8h' | '12h'>(() => getDefaultShiftTypeByDate());
@@ -161,7 +162,7 @@ const FilmRollView: React.FC<FilmRollViewProps> = ({
     ) {
       return false;
     }
-    if (filmHistFilterMachine !== 'all' && fr.machine !== filmHistFilterMachine) return false;
+    if (filmHistFilterMachine !== 'all' && !isSameMachineName(fr.machine, filmHistFilterMachine)) return false;
     if (filmHistFilterShift !== 'all' && fr.shift !== filmHistFilterShift) return false;
     if (filmHistFilterSupplier !== 'all' && fr.supplier !== filmHistFilterSupplier) return false;
     if (filmHistFilterOperator !== 'all' && fr.operator !== filmHistFilterOperator) return false;
@@ -365,7 +366,7 @@ const FilmRollView: React.FC<FilmRollViewProps> = ({
               </thead>
               <tbody className="divide-y divide-slate-200/75 bg-white/82 backdrop-blur-md">
                 {MACHINES.map((m) => {
-                  const mRows = filteredFilmDash.filter((fr) => fr.machine === m.name);
+                  const mRows = filteredFilmDash.filter((fr) => isSameMachineName(fr.machine, m.name));
                   const latest = mRows[0];
                   return (
                     <tr key={m.id} className="hover:bg-purple-50/40 even:bg-slate-50/60">
@@ -1280,7 +1281,7 @@ const FilmRollView: React.FC<FilmRollViewProps> = ({
                       </thead>
                       <tbody className="divide-y divide-slate-200/75 bg-white/82 backdrop-blur-md">
                         {filteredFilmRecs.slice(0, filmVisibleCount).map((fr, idx) => {
-                          const m = MACHINES.find((item) => item.name === fr.machine);
+                          const m = MACHINES.find((item) => isSameMachineName(item.name, fr.machine));
                           return (
                             <tr key={fr.id || `film-${idx}`} className="hover:bg-purple-50/50 even:bg-slate-50/60 transition-colors">
                               <td className="py-2 px-3 border-r border-slate-200 whitespace-nowrap">

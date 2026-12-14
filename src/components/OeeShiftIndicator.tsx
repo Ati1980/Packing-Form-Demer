@@ -8,7 +8,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { InspectionRecord } from '../types';
-import { MACHINES, pad } from '../constants/packing';
+import { MACHINES, getMachineShortLabel, isSameMachineName, pad } from '../constants/packing';
 
 export type OeeDurationFilter = '8h' | '12h' | 'all';
 
@@ -175,7 +175,7 @@ export const computeOeeShiftSchedule = (params: {
     const matched = records.filter((item) => {
       const r = item as any;
       const recMachine = r.machine ?? r['เครื่องจักร'] ?? '';
-      if (scope === 'machine' && recMachine !== machineName) return false;
+      if (scope === 'machine' && !isSameMachineName(recMachine, machineName)) return false;
 
       const recShift = String(r.shift ?? 'A').trim().toUpperCase();
       if (recShift !== meta.key) return false;
@@ -201,7 +201,7 @@ export const computeOeeShiftSchedule = (params: {
     let sumOee = 0;
     let totalGoodKg = 0;
     sorted.forEach((rec) => {
-      const mObj = MACHINES.find((m) => m.name === rec.machine);
+      const mObj = MACHINES.find((m) => isSameMachineName(m.name, rec.machine));
       if (mObj) recordedMachineIds.add(mObj.id);
       const metrics = computeOeeMetrics(rec);
       sumOee += metrics.oeePct;
@@ -316,7 +316,7 @@ export const OeeShiftIndicatorCard: React.FC<OeeShiftIndicatorCardProps> = ({
             className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 rounded-md text-[9px] sm:text-[10px] font-bold text-white"
             style={{ backgroundColor: scope === 'machine' ? activeMachineObj.color : '#475569' }}
           >
-            {scope === 'machine' ? `No.${activeMachineObj.id}` : `ทุกเครื่อง (${MACHINES.length})`}
+            {scope === 'machine' ? getMachineShortLabel(activeMachineObj) : `ทุกเครื่อง (${MACHINES.length})`}
           </span>
           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700 text-[9px] sm:text-[10px] font-black">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
@@ -363,7 +363,7 @@ export const OeeShiftIndicatorCard: React.FC<OeeShiftIndicatorCardProps> = ({
               }`}
             >
               <Cpu className="w-2.5 h-2.5" />
-              <span>No.{activeMachineObj.id}</span>
+              <span>{getMachineShortLabel(activeMachineObj)}</span>
             </button>
             <button
               type="button"
@@ -510,7 +510,7 @@ export const OeeShiftIndicatorCard: React.FC<OeeShiftIndicatorCardProps> = ({
                               : 'bg-white/80 text-slate-400 border-slate-200'
                           }`}
                         >
-                          {m.id}
+                          {m.shortName || m.id}
                         </span>
                       );
                     })}

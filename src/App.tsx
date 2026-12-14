@@ -595,12 +595,18 @@ export default function App() {
               onClick={() => setCurrentView('form')}
               className="flex items-center gap-3 cursor-pointer group select-none"
             >
-              <div
-                className="relative w-11 h-11 md:w-12 md:h-12 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-500/25 ring-2 ring-white/80 transition-transform duration-300 group-hover:scale-105 shrink-0"
+              <a
+                href="https://packing-form-main-three.vercel.app/"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                title="ไปยัง https://packing-form-main-three.vercel.app/"
+                aria-label="เปิด Packing Form หลัก"
+                className="relative w-11 h-11 md:w-12 md:h-12 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-500/25 ring-2 ring-white/80 transition-transform duration-300 group-hover:scale-105 hover:brightness-110 shrink-0"
                 style={{ background: 'linear-gradient(135deg, #3498db 0%, #6366f1 55%, #8e44ad 100%)' }}
               >
                 <Factory className="w-6 h-6 text-white drop-shadow-sm" />
-              </div>
+              </a>
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h1 className="relative overflow-hidden inline-flex items-baseline gap-1.5 py-0.5 text-base sm:text-lg md:text-[21px] font-extrabold font-brand tracking-tight leading-none truncate transition-transform duration-200 group-hover:translate-x-0.5">

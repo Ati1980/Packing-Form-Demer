@@ -602,17 +602,22 @@ export default function App() {
                 <Factory className="w-6 h-6 text-white drop-shadow-sm" />
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <h1 className="text-base md:text-lg font-extrabold font-display leading-tight truncate flex items-center gap-1.5 text-slate-900">
-                    <span className="text-slate-900 tracking-tight">SMART PACKING</span>
-                    <span
-                      className="font-black bg-clip-text text-transparent animate-text-flow inline-block"
-                      style={{
-                        backgroundImage: 'linear-gradient(90deg, #3498db 0%, #8e44ad 50%, #3498db 100%)',
-                      }}
-                    >
-                      PRO
+                <div className="flex items-center gap-2">
+                  <h1 className="relative overflow-hidden inline-flex items-baseline gap-1.5 py-0.5 text-base sm:text-lg md:text-[21px] font-extrabold font-brand tracking-tight leading-none truncate transition-transform duration-200 group-hover:translate-x-0.5">
+                    <span className="bg-gradient-to-r from-slate-900 via-blue-700 to-indigo-700 bg-clip-text text-transparent">
+                      Demer
                     </span>
+                    <span className="font-brand-sub font-bold tracking-tight bg-gradient-to-r from-sky-500 via-indigo-600 to-purple-600 bg-clip-text text-transparent">
+                      Packing Form
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="brand-shine-streak pointer-events-none"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full bg-gradient-to-r from-sky-500 via-indigo-500 to-purple-500 animate-brand-bar"
+                    />
                   </h1>
                 </div>
                 <p className="text-[11px] md:text-xs font-semibold text-slate-500 leading-tight mt-0.5 truncate">
